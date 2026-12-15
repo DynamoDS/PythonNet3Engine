@@ -348,6 +348,24 @@ for modname,mod in sys.modules.copy().items():
             return Instance.Evaluate(code, bindingNames, bindingValues);
         }
 
+        private static readonly string defaultPythonDirectory = Python.Included.Installer.InstallDirectory;
+
+        /// <summary>
+        /// Builds a folder name from the default one plus a short hash of the embedded wheel names,
+        /// so each distinct wheel set unpacks into its own folder.
+        /// </summary>
+        internal static string GetWheelSetDirectoryName(IEnumerable<string> resourceNames)
+        {
+            var wheels = resourceNames
+                .Where(x => x.Contains(".whl"))
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .ToList();
+            var hash = System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(string.Join("|", wheels)));
+
+            return defaultPythonDirectory + "-" + Convert.ToHexString(hash).Substring(0, 8).ToLowerInvariant();
+        }
+
         private static bool isPythonInstalled = false;
         /// <summary>
         /// Makes sure Python is installed on the system and its location added to the path.
@@ -360,15 +378,17 @@ for modname,mod in sys.modules.copy().items():
             {
                 try
                 {
-                    if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DYN_DISABLE_PYNET_EMBEDDED")))
-                    {
-                        await Python.Included.Installer.SetupPython();
-                    }
-
                     Assembly assembly = Assembly.GetAssembly(typeof(DSPythonNet3Evaluator)) ?? throw new Exception("Can't get assembly.");
                     AssemblyLoadContext context = AssemblyLoadContext.GetLoadContext(assembly) ?? throw new Exception("Can't get assembly context.");
 
                     Assembly wheelsAssembly = context.LoadFromAssemblyPath(Path.Join(Path.GetDirectoryName(assembly.Location), "DSPythonNet3Wheels.dll"));
+
+                    if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DYN_DISABLE_PYNET_EMBEDDED")))
+                    {
+                        // Key the folder to the wheel set so an older shared folder cannot shadow newer wheels.
+                        Python.Included.Installer.InstallDirectory = GetWheelSetDirectoryName(wheelsAssembly.GetManifestResourceNames());
+                        await Python.Included.Installer.SetupPython();
+                    }
 
                     List<string> pipWheelInstall = new List<string>();
                     await Task.WhenAll(wheelsAssembly.GetManifestResourceNames().Where(x =>
