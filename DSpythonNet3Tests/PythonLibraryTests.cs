@@ -134,6 +134,19 @@ OUT = image.getpixel((50, 50))[0]
         }
 
         [Test]
+        public void TestPillowVersionIsPatched()
+        {
+            // Proves which Pillow the engine really loads, not just that one imports.
+            string code = @"
+import PIL
+OUT = PIL.__version__
+";
+            var empty = new ArrayList();
+            var result = DSPythonNet3Evaluator.EvaluatePythonScript(code, empty, empty);
+            Assert.That(result.ToString(), Does.StartWith("13."));
+        }
+
+        [Test]
         public void TestPyParsingAvailable()
         {
             string code = @"

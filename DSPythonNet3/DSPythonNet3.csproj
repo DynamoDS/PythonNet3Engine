@@ -10,6 +10,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="PythonMigrationViewExtension" />
 		<InternalsVisibleTo Include="DynamoPythonTests" />
+		<InternalsVisibleTo Include="DSPythonNet3Tests" />
 
 		<PackageReference Include="DynamoVisualProgramming.Core" Version="$(DynamoPackageVersion)" ExcludeAssets="runtime" />
 		<PackageReference Include="DynamoVisualProgramming.DynamoServices" Version="$(DynamoPackageVersion)" ExcludeAssets="runtime" />
